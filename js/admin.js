@@ -34,7 +34,7 @@ const ERR = {
 const errText = e => ERR[(e && (e.message || '').trim())] || (e && e.message) || 'Unbekannter Fehler.';
 
 export async function startAdmin(main) {
-  let alive = true, ch = null, tab = 'boards', msg = '', pins = {}, data = null, timer = null, preview = null, regs = [], regInfo = null, takeOver = null, bpins = [], costs = null, costTimer = null, log = [], seenAt = null, prevSeen = null, logOpen = false, me = null;
+  let alive = true, ch = null, tab = 'boards', msg = '', pins = {}, data = null, timer = null, preview = null, regs = [], regInfo = null, takeOver = null, editReg = null, bpins = [], costs = null, costTimer = null, log = [], seenAt = null, prevSeen = null, logOpen = false, me = null;
 
   const { data: { session } } = await sb.auth.getSession();
   if (session && store.get('vynen-recovery', false)) return newPwView();
@@ -514,7 +514,9 @@ export async function startAdmin(main) {
         <label class="chk sm"><input type="checkbox" id="rapd" checked> bezahlt</label>
         <button class="btn sm pri" type="submit">Hinzufügen</button></form>
       <h2 class="sec">Liste</h2>
-      <ol class="list reglist">${regs.map((r, i) => `<li class="${r.paid ? 'pd-ok' : 'pd-no'}"><div><span class="muted">${i + 1}.</span> <b>${esc(r.name)}</b>
+      <ol class="list reglist">${regs.map((r, i) => `<li class="${r.paid ? 'pd-ok' : 'pd-no'}"><div><span class="muted">${i + 1}.</span> ${editReg === r.id
+          ? `<form class="inl regren" data-rf="${r.id}"><input value="${esc(r.name)}" maxlength="40" aria-label="Neuer Name" required autofocus><button class="btn sm pri" type="submit">Speichern</button><button class="btn sm ghost" type="button" data-rx="1">Abbrechen</button></form>`
+          : `<b>${esc(r.name)}</b> <button class="btn sm ghost" data-ren="${r.id}" aria-label="Name von ${esc(r.name)} ändern" title="Name ändern">✎</button>`}
           <span class="tag">${r.source === 'online' ? 'online' : 'vor Ort'}</span>
           ${r.phone ? `<div class="muted small"><a href="tel:${esc(r.phone.replace(/[^0-9+]/g, ''))}">${esc(r.phone)}</a></div>` : ''}</div>
         <div class="bbtns"><label class="paid"><input type="checkbox" data-paid="${r.id}" ${r.paid ? 'checked' : ''}> bezahlt</label>
@@ -560,8 +562,16 @@ export async function startAdmin(main) {
       catch (err) { msg = errText(err); }
       draw();
     };
+    body.querySelectorAll('[data-rf]').forEach(f => f.onsubmit = async e => {
+      e.preventDefault();
+      try { await rpc('admin_reg_rename', { p_id: f.dataset.rf, p_name: f.querySelector('input').value }); editReg = null; await loadRegs(); msg = 'Name geändert (auch im aktuellen Turnier).'; }
+      catch (err) { msg = errText(err); }
+      draw();
+    });
     body.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ren) { editReg = b.dataset.ren; msg = ''; return draw(); }
+      if (b.dataset.rx) { editReg = null; return draw(); }
       if (b.dataset.del) {
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich?'; b.classList.add('warn'); return; }
         try { await rpc('admin_reg_delete', { p_id: b.dataset.del }); await loadRegs(); msg = 'Anmeldung entfernt.'; } catch (err) { msg = errText(err); }

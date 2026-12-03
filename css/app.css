@@ -756,3 +756,4 @@ button.ad-slot{cursor:pointer;background:var(--panel2)}button.ad-slot.sel{border
 .room-code b{font-family:var(--num);font-size:54px;letter-spacing:.12em;color:var(--gold)}
 .room-mine{display:flex;flex-direction:column;gap:10px;font-size:20px;margin:8px 0}
 .room-join{margin-top:14px}.room-join input{max-width:200px}
+.regren{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.regren input{max-width:220px}
