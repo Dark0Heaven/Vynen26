@@ -260,7 +260,7 @@ export function halle(main) {
           : panel === 2 ? `<h2 class="sec">Silver Cup</h2><div class="hall-bk">${bracketHtml(d, 'sc')}</div>`
           : `<h2 class="sec">${d.t.mode === 'swiss' ? 'KO-Finale' : 'Turnierbaum'}</h2><div class="hall-bk">${bracketHtml(d)}</div>`}</div>
       <div class="hall-dots">${Array.from({ length: npanel(d) }, (_, k) => `<span class="${panel === k ? 'on' : ''}"></span>`).join('')}</div></div>`;
-    fit();
+    fit(); fitPage();
   };
   const fit = () => requestAnimationFrame(() => {
     const box = main.querySelector('.hall-bk'), bk = box && box.querySelector('.bk');
@@ -269,12 +269,25 @@ export function halle(main) {
     bk.style.transform = `scale(${Math.max(0.3, sc)})`; bk.style.transformOrigin = 'top left';
     box.style.height = bk.offsetHeight * Math.max(0.3, sc) + 'px';
   });
+  // Ganze Hallenansicht auf einen Bildschirm (Fernseher) einpassen: verkleinern statt scrollen
+  const fitPage = () => requestAnimationFrame(() => {
+    const w = main.querySelector('.hall-wrap'); if (!w) return;
+    w.style.transform = ''; w.style.width = ''; let s = 1;
+    for (let i = 0; i < 4; i++) {
+      w.style.width = Math.round(window.innerWidth / s) + 'px';
+      const ns = Math.min(1, window.innerHeight / w.scrollHeight);
+      if (Math.abs(ns - s) < 0.005) { s = ns; break; } s = ns;
+    }
+    w.style.width = Math.round(window.innerWidth / s) + 'px';
+    w.style.transformOrigin = 'top left'; w.style.transform = s < 1 ? `scale(${s})` : '';
+  });
   const stop = watchTournament(d => { data = d; draw(); }, () => {});
   const rot = setInterval(() => { panel = (panel + 1) % (data ? npanel(data) : 2); draw(); }, 20000);
   const tick = setInterval(() => { const c = main.querySelector('.clock'); if (c) c.textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); }, 15000);
   const onClick = e => { if (e.target.closest('[data-fs]')) { const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } };
   main.addEventListener('click', onClick);
-  window.addEventListener('resize', fit);
+  const onRs = () => { fit(); fitPage(); };
+  window.addEventListener('resize', onRs);
   main.innerHTML = '<p class="muted pd">Lade Turnier …</p>';
-  return () => { stop(); clearInterval(rot); clearInterval(tick); main.removeEventListener('click', onClick); window.removeEventListener('resize', fit); document.body.classList.remove('hall'); };
+  return () => { stop(); clearInterval(rot); clearInterval(tick); main.removeEventListener('click', onClick); window.removeEventListener('resize', onRs); document.body.classList.remove('hall'); };
 }

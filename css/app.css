@@ -213,7 +213,8 @@ nav::-webkit-scrollbar{display:none}
 
 /* Halle */
 body.hall .top{display:none}
-.hall-wrap{padding:16px 24px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+.hall-wrap{padding:16px 24px;display:flex;flex-direction:column;gap:16px}
+body.hall{overflow:hidden}body.hall main{padding:0;margin:0;max-width:none}
 .hall-h{display:flex;align-items:center;gap:14px}
 .hall-h h1{flex:1;margin:0;font-weight:800;font-style:italic;text-transform:uppercase;font-size:clamp(28px,3.4vw,54px);line-height:1}
 .clock{font-family:var(--num);font-size:clamp(30px,3vw,52px);color:var(--muted)}
