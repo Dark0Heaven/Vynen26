@@ -53,8 +53,7 @@ export function anmelden(main) {
   const draw = (info, msg = '', ok = false) => {
     if (!alive) return;
     if (!info) { main.innerHTML = '<p class="pd">Keine Verbindung. Bitte später neu laden.</p>'; return; }
-    const cnt = `<div class="reg-count"><b>${info.count}</b><span>${info.count === 1 ? 'Spieler ist' : 'Spieler sind'} schon angemeldet</span>
-      <button class="btn sm" data-share type="button">📸 Als Bild teilen</button></div>`;
+    const cnt = `<div class="reg-count"><b>${info.count}</b><span>${info.count === 1 ? 'Spieler ist' : 'Spieler sind'} schon angemeldet</span></div>`;
     const head = cnt + `<h2>Anmeldung</h2><p class="muted">Neujahrsdart-Turnier Vynen 26 · Sa 27.02.2027 · 17:00 Uhr · Platzhaus Vynen<br>
       Startgeld ${info.fee} € inkl. Freigetränke und Currywurst, bar vor Ort${info.deadline ? ` · Anmeldeschluss ${dateDe(info.deadline)}` : ''}</p>`;
     if (ok) { main.innerHTML = `<div class="adm-box">${head}<p class="note ok-note" role="status">${esc(msg)}</p>
@@ -88,38 +87,8 @@ export function anmelden(main) {
     };
   };
   main.innerHTML = '<p class="muted pd">Lade …</p>';
-  let cur = null;
-  main.addEventListener('click', e => { if (e.target.closest('[data-share]') && cur) countImage(cur.count); });
-  rpc('public_reg_info', {}).then(i => { cur = i; draw(i); }).catch(() => draw(null));
+  rpc('public_reg_info', {}).then(i => draw(i)).catch(() => draw(null));
   return () => { alive = false; };
-}
-
-// Bild „X Spieler angemeldet“ zum Teilen (WhatsApp-Status, Instagram) – 1080×1350
-async function countImage(n) {
-  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const bf = document.body.classList.contains('theme-bigfish');
-  const acc = bf ? '#1677ff' : '#e3121e', gold = bf ? '#7fd3ff' : '#f5c542';
-  const bgr = g.createRadialGradient(W / 2, -100, 50, W / 2, 300, 1200); bgr.addColorStop(0, bf ? '#0b2a5c' : '#5c0d14'); bgr.addColorStop(1, bf ? '#06101f' : '#111113');
-  g.fillStyle = bgr; g.fillRect(0, 0, W, H);
-  await document.fonts.ready.catch(() => {});
-  const logo = new Image(); logo.src = bf ? 'img/bigfish.png' : 'img/vynen26.png';
-  await new Promise(r => { logo.onload = r; logo.onerror = r; });
-  if (logo.naturalWidth) { const lh = 230, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, (W - lw) / 2, 70, lw, lh); }
-  const font = (w, s, it) => `${it ? 'italic ' : ''}${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-  g.textAlign = 'center';
-  g.fillStyle = '#fff'; g.font = font(800, 64, true); g.fillText('NEUJAHRSDART-TURNIER VYNEN 26', W / 2, 390, W - 80);
-  g.fillStyle = gold; g.font = font(800, 330); g.fillText(String(n), W / 2, 730);
-  g.fillStyle = '#fff'; g.font = font(700, 74); g.fillText(n === 1 ? 'SPIELER ANGEMELDET' : 'SPIELER ANGEMELDET', W / 2, 830);
-  g.fillStyle = acc; g.fillRect(W / 2 - 80, 870, 160, 8);
-  g.fillStyle = '#ddd'; g.font = font(600, 46); g.fillText('Sa 27.02.2027 · 17:00 Uhr · Platzhaus Vynen', W / 2, 970, W - 80);
-  g.fillStyle = '#bbb'; g.font = font(600, 40); g.fillText('20 € inkl. Freigetränke und Currywurst', W / 2, 1035, W - 80);
-  g.fillStyle = gold; g.font = font(800, 64, true); g.fillText('BIST DU DABEI?', W / 2, 1160);
-  g.fillStyle = '#fff'; g.font = font(700, 50); g.fillText('Jetzt anmelden: vynen26.de', W / 2, 1250);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-  const file = new File([blob], `vynen26-angemeldet-${n}.png`, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Vynen 26', text: `Schon ${n} angemeldet – meld dich an: https://vynen26.de/#anmelden` }); return; } catch { /* abgebrochen → Download */ } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 // ---------- Spielerprofil (#spieler/<id>) ----------
