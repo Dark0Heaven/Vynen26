@@ -219,3 +219,25 @@ if (!store.get('vynen-tablet', false)) startWatch();
 // Link aus „Passwort vergessen“-Mail: zur Leitung und neues Passwort abfragen
 sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { store.set('vynen-recovery', true); if (location.hash !== '#admin') location.hash = '#admin'; else route(); } });
 if (/[?&]reset=1/.test(location.search) || /type=recovery/.test(location.hash)) store.set('vynen-recovery', true);
+
+// Beim Öffnen der Seite: Hinweis „X Spieler angemeldet“ (einmal pro Besuch, nur solange die Anmeldung offen ist;
+// nicht auf Tablets, in der Halle, Leitung, Schiri, Anmeldung oder beim Spielen)
+(async () => {
+  const h = location.hash.replace('#', '').split('/')[0];
+  if (store.get('vynen-tablet', false) || ['halle', 'admin', 'schiri', 'anmelden', 'spielen', 'druck'].includes(h)) return;
+  try { if (sessionStorage.getItem('vynen-regpop')) return; sessionStorage.setItem('vynen-regpop', '1'); } catch { return; }
+  let info; try { info = await rpc('public_reg_info', {}); } catch { return; }
+  if (!info || !info.open) return;
+  const d = document.createElement('div');
+  d.className = 'regpop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'regpop-t');
+  d.innerHTML = `<div class="regpop-box"><button class="regpop-x" aria-label="Schließen">✕</button>
+    <span class="muted small">Neujahrsdart-Turnier Vynen 26 · Sa 27.02.2027 · 17:00</span>
+    <b class="regpop-n">${Number(info.count) || 0}</b><h2 id="regpop-t">${info.count === 1 ? 'Spieler ist' : 'Spieler sind'} schon angemeldet</h2>
+    <p class="muted">Startgeld ${esc(String(info.fee))} € inkl. Freigetränke und Currywurst.</p>
+    <div class="bbtns"><a class="btn pri big" href="#anmelden">Jetzt anmelden</a><button class="btn ghost" data-close>Später</button></div></div>`;
+  const close = () => { d.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('.regpop-x, [data-close], a')) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(d); d.querySelector('.btn.pri').focus();
+})();
