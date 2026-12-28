@@ -758,3 +758,8 @@ button.ad-slot{cursor:pointer;background:var(--panel2)}button.ad-slot.sel{border
 .room-mine{display:flex;flex-direction:column;gap:10px;font-size:20px;margin:8px 0}
 .room-join{margin-top:14px}.room-join input{max-width:200px}
 .regren{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.regren input{max-width:220px}
+
+/* Anmeldezähler */
+.reg-count{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:12px 18px;margin-bottom:14px}
+.reg-count b{font-family:var(--num);font-size:64px;line-height:1;color:var(--gold)}
+.reg-count span{font-size:20px;font-weight:700;text-transform:uppercase;flex:1}
